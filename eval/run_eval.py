@@ -31,6 +31,7 @@ from memoir.config import Settings
 from memoir.memory import MemoryClient
 from memoir.models import now_iso
 from memoir.prompts import ANSWER_SYSTEM
+from memoir.timeutil import format_ts_ko
 
 from eval.judge import judge_case
 
@@ -65,7 +66,9 @@ async def generate_answer(
     )
     with client.metrics.measure("total"):
         return await client.llm.text(
-            ANSWER_SYSTEM.format(now=as_of, memories=memories, relations=relations),
+            ANSWER_SYSTEM.format(
+                now=format_ts_ko(as_of), memories=memories, relations=relations
+            ),
             question,
         )
 

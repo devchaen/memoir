@@ -31,6 +31,7 @@ from memoir.graph.models import GraphEvent
 from memoir.memory import MemoryClient
 from memoir.models import MemoryEvent, Op, now_iso
 from memoir.prompts import ANSWER_SYSTEM
+from memoir.timeutil import format_ts_ko
 from memoir.writer import BackgroundWriter, WriteJob
 
 console = Console()
@@ -123,7 +124,9 @@ async def answer(client: MemoryClient, user_msg: str, user_id: str) -> str:
     )
     with client.metrics.measure("total"):
         return await client.llm.text(
-            ANSWER_SYSTEM.format(now=now_iso(), memories=memories, relations=relations),
+            ANSWER_SYSTEM.format(
+                now=format_ts_ko(now_iso()), memories=memories, relations=relations
+            ),
             user_msg,
         )
 

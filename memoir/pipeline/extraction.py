@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from memoir.llm import LLMProtocol
 from memoir.prompts import EXTRACTION_SYSTEM, EXTRACTION_USER
+from memoir.timeutil import format_ts_ko
 
 
 def _format_messages(messages: list[tuple[str, str]]) -> str:
@@ -27,7 +28,7 @@ async def extract_facts(
 ) -> list[str]:
     """새 메시지 쌍에서 기억할 사실 목록을 추출한다. 없으면 빈 리스트."""
     user_prompt = EXTRACTION_USER.format(
-        timestamp=timestamp,
+        timestamp=format_ts_ko(timestamp),  # 요일 포함 — 요일 기반 상대 시간 계산용
         summary=summary,
         recent_messages=_format_messages(recent),
         user_msg=user_msg,
