@@ -4,6 +4,7 @@
 # data (qdrant storage, sqlite, model cache)
 data/
 *.db
+eval/data/          # LOCOMO 데이터셋 (다운로드로 획득, 재배포 금지)
 
 # python
 __pycache__/

@@ -39,13 +39,14 @@ async def apply_fact(
     vectors: VectorStore,
     history: HistoryStore,
     top_similar: int = 10,
+    system_prompt: str | None = None,  # LOCOMO 등 도메인별 갱신 프롬프트 재정의용
 ) -> MemoryEvent:
     """후보 사실 하나를 메모리 저장소에 반영하고 발생한 이벤트를 반환한다."""
     fact_vec = await embedder.embed(fact)
     candidates = vectors.search(fact_vec, user_id=user_id, limit=top_similar)
 
     name, args = await llm.tool_call(
-        UPDATE_SYSTEM,
+        system_prompt or UPDATE_SYSTEM,
         UPDATE_USER.format(fact=fact, candidates=_format_candidates(candidates)),
         UPDATE_TOOLS,
     )
