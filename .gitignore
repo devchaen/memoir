@@ -1,0 +1,21 @@
+# env / secrets
+.env
+
+# data (qdrant storage, sqlite, model cache)
+data/
+*.db
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/

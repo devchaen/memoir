@@ -1,0 +1,35 @@
+[project]
+name = "memoir"
+version = "0.1.0"
+description = "나를 기억하는 회고 컴패니언 — Mem0 논문(arXiv:2504.19413) 재구현"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Chaehyeon", email = "cogus1221@gmail.com" }]
+dependencies = [
+    "openai>=1.40",
+    "qdrant-client>=1.9",
+    "sentence-transformers>=3.0",
+    "rich>=13.7",
+    "pydantic-settings>=2.2",
+    "python-dotenv>=1.0",
+    "networkx>=3.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+graph = ["neo4j>=5.20"]  # Phase 4 (Mem0^g)
+
+[project.scripts]
+memoir = "memoir.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["memoir*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

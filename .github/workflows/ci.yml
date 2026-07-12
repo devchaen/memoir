@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      # sentence-transformers(torch, ~2GB)는 테스트에 불필요 (fake embedder 사용).
+      # CI를 가볍게 유지하기 위해 패키지는 --no-deps로 설치하고 경량 의존성만 직접 설치한다.
+      - name: Install dependencies (without torch)
+        run: |
+          pip install --no-deps -e .
+          pip install qdrant-client pydantic-settings networkx python-dotenv rich \
+                      pytest pytest-asyncio
+
+      - name: Run tests
+        run: pytest -q
