@@ -83,6 +83,17 @@ pip install -e ".[graph]"
 docker compose up -d        # http://localhost:7474 에서 그래프 시각화
 ```
 
+### 웹 UI
+
+채팅 + 기억 카드 + 관계 그래프 시각화(vis-network) + 지연 통계를 브라우저에서:
+
+```bash
+pip install -e ".[web]"
+memoir-web                  # http://127.0.0.1:8787
+```
+
+Qdrant 로컬 모드는 단일 프로세스 전용이라 웹 UI와 CLI를 동시에 띄울 수 없습니다.
+
 ## 테스트
 
 가짜 LLM/임베더로 파이프라인 로직을 검증합니다 (API 키·torch 불필요):
@@ -120,9 +131,9 @@ python -m eval.judge cases.jsonl         # 임의 QA 채점
 - [x] Phase 2 — 갱신 파이프라인 (ADD/UPDATE/DELETE/NOOP, 요약 비동기 갱신, 감사 로그)
 - [x] Phase 3 — 쓰기 경로 큐 분리 (`BackgroundWriter`), p50/p95 지연 계측 (`/stats`)
 - [x] Phase 4 — 취향 그래프 (Mem0ᵍ): 2단계 추출, 노드 해소, 충돌 무효화, 이중 검색 (NetworkX 기본 + Neo4j 옵셔널)
-- [x] Phase 5 — 한국어 미니 평가셋 + LLM-as-a-Judge 러너
-- [ ] LOCOMO 서브셋 평가 (논문 수치와 직접 비교)
-- [ ] 웹 UI (메모리 그래프 시각화)
+- [x] Phase 5 — 한국어 평가셋 100문항 + LLM-as-a-Judge 러너 (J 77% → 프롬프트 개선 → 93%)
+- [x] LOCOMO 서브셋 평가 연동 (`python -m eval.locomo`) — 논문 수치와 직접 비교
+- [x] 웹 UI (`memoir-web`) — 채팅·기억 카드·그래프 시각화·지연 통계
 
 ## 강의 자료
 

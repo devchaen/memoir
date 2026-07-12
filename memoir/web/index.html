@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>memoir — 나를 기억하는 회고 컴패니언</title>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root {
+    --bg: #14151a; --panel: #1d1f27; --border: #2c2f3a; --text: #e6e6ec;
+    --dim: #8b8fa3; --accent: #c084fc; --green: #4ade80; --yellow: #facc15; --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.6 -apple-system, "Apple SD Gothic Neo", sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 17px; color: var(--accent); }
+  header nav button { background: none; border: none; color: var(--dim); font-size: 14px; padding: 6px 10px; cursor: pointer; border-radius: 6px; }
+  header nav button.active { color: var(--text); background: var(--panel); }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+  /* 채팅 */
+  #chat-col { display: flex; flex-direction: column; border-right: 1px solid var(--border); }
+  #chat-log { flex: 1; overflow-y: auto; padding: 20px; }
+  .msg { max-width: 85%; margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; }
+  .msg.me { background: #33415c; margin-left: auto; }
+  .msg.bot { background: var(--panel); }
+  .ops { margin: -4px 0 14px 4px; font-size: 13px; }
+  .op { display: block; color: var(--dim); }
+  .op b.ADD { color: var(--green); } .op b.UPDATE { color: var(--yellow); }
+  .op b.DELETE { color: var(--red); } .op b.NOOP { color: var(--dim); }
+  .op b.REL { color: #7dd3fc; }
+  #chat-form { display: flex; gap: 8px; padding: 14px; border-top: 1px solid var(--border); }
+  #chat-input { flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 14px; border-radius: 10px; font-size: 15px; }
+  #chat-form button { background: var(--accent); border: none; color: #14151a; font-weight: 700; padding: 0 18px; border-radius: 10px; cursor: pointer; }
+  #chat-form button:disabled { opacity: .5; }
+  /* 우측 패널 */
+  #panel { overflow-y: auto; padding: 20px; }
+  .tab { display: none; } .tab.active { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--dim); font-weight: 600; }
+  td.date { color: var(--accent); white-space: nowrap; }
+  td button { background: none; border: 1px solid var(--border); color: var(--dim); border-radius: 6px; cursor: pointer; padding: 2px 8px; }
+  #graph-canvas { height: calc(100vh - 140px); border: 1px solid var(--border); border-radius: 12px; }
+  .hint { color: var(--dim); font-size: 13px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 memoir</h1>
+  <nav>
+    <button data-tab="memories" class="active" onclick="showTab(this)">기억</button>
+    <button data-tab="graph" onclick="showTab(this)">그래프</button>
+    <button data-tab="stats" onclick="showTab(this)">통계</button>
+  </nav>
+</header>
+<main>
+  <div id="chat-col">
+    <div id="chat-log">
+      <div class="msg bot">오늘 하루는 어땠는지 편하게 이야기해 주세요. 제가 기억해 둘게요.</div>
+    </div>
+    <form id="chat-form" onsubmit="send(event)">
+      <input id="chat-input" placeholder="메시지를 입력하세요..." autocomplete="off">
+      <button id="send-btn">보내기</button>
+    </form>
+  </div>
+  <div id="panel">
+    <div id="tab-memories" class="tab active">
+      <p class="hint">추출·갱신 파이프라인이 저장한 사실 카드. 삭제는 soft delete입니다.</p>
+      <table><thead><tr><th>시점</th><th>내용</th><th></th></tr></thead><tbody id="mem-rows"></tbody></table>
+    </div>
+    <div id="tab-graph" class="tab">
+      <p class="hint">회색 점선 = 무효화된 과거 관계 (temporal reasoning용으로 보존).</p>
+      <div id="graph-canvas"></div>
+    </div>
+    <div id="tab-stats" class="tab">
+      <p class="hint">논문 Mem0 참고치: search p50 0.148 / p95 0.200, total p50 0.708 / p95 1.440 (초)</p>
+      <table><thead><tr><th>구간</th><th>p50</th><th>p95</th><th>n</th></tr></thead><tbody id="stat-rows"></tbody></table>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (t) => { const d = document.createElement("div"); d.textContent = t; return d.innerHTML; };
+
+function showTab(btn) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  btn.classList.add("active");
+  $("#tab-" + btn.dataset.tab).classList.add("active");
+  if (btn.dataset.tab === "memories") loadMemories();
+  if (btn.dataset.tab === "graph") loadGraph();
+  if (btn.dataset.tab === "stats") loadStats();
+}
+
+function addMsg(cls, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.textContent = text;
+  $("#chat-log").appendChild(div);
+  $("#chat-log").scrollTop = 1e9;
+  return div;
+}
+
+async function send(e) {
+  e.preventDefault();
+  const input = $("#chat-input"), btn = $("#send-btn");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = ""; btn.disabled = true;
+  addMsg("me", msg);
+  const thinking = addMsg("bot", "기억을 더듬는 중...");
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: msg}),
+    });
+    const data = await r.json();
+    thinking.textContent = data.reply;
+    const ops = document.createElement("div");
+    ops.className = "ops";
+    for (const ev of data.events) {
+      const line = ev.op === "UPDATE" && ev.prev_text
+        ? `<s>${esc(ev.prev_text)}</s> → ${esc(ev.text)}`
+        : esc(ev.text);
+      ops.innerHTML += `<span class="op"><b class="${ev.op}">${ev.op}</b> ${line}</span>`;
+    }
+    for (const g of data.graph_events) {
+      const mark = g.kind === "add" ? "+REL" : "✕REL";
+      ops.innerHTML += `<span class="op"><b class="REL">${mark}</b> ${esc(g.edge_text)}</span>`;
+    }
+    if (data.events.length || data.graph_events.length) $("#chat-log").appendChild(ops);
+    loadMemories();
+  } catch (err) {
+    thinking.textContent = "오류: " + err;
+  }
+  btn.disabled = false; input.focus();
+  $("#chat-log").scrollTop = 1e9;
+}
+
+async function loadMemories() {
+  const mems = await (await fetch("/api/memories")).json();
+  $("#mem-rows").innerHTML = mems.map(m =>
+    `<tr><td class="date">${m.source_ts}</td><td>${esc(m.text)}</td>
+     <td><button onclick="forget('${m.id}')">잊기</button></td></tr>`).join("")
+    || `<tr><td colspan="3" style="color:var(--dim)">저장된 기억이 없습니다.</td></tr>`;
+}
+
+async function forget(id) {
+  await fetch("/api/forget/" + id, {method: "POST"});
+  loadMemories();
+}
+
+let network = null;
+async function loadGraph() {
+  const g = await (await fetch("/api/graph")).json();
+  const typeColor = {Person: "#c084fc", Location: "#4ade80", Event: "#facc15",
+                     Object: "#7dd3fc", Concept: "#f9a8d4"};
+  const nodes = g.nodes.map(n => ({id: n.id, label: n.label,
+    color: {background: typeColor[n.type] || "#8b8fa3", border: "#2c2f3a"},
+    font: {color: "#14151a"}}));
+  const edges = g.edges.map(e => ({from: e.from, to: e.to,
+    label: e.label + (e.valid ? "" : " (무효)"),
+    dashes: !e.valid, color: e.valid ? "#8b8fa3" : "#5b5e6e",
+    font: {color: "#8b8fa3", size: 11, strokeWidth: 0}, arrows: "to"}));
+  const container = $("#graph-canvas");
+  if (network) network.destroy();
+  network = new vis.Network(container, {nodes, edges},
+    {physics: {barnesHut: {gravitationalConstant: -3000, springLength: 140}},
+     nodes: {shape: "box", margin: 8, borderWidth: 1}});
+}
+
+async function loadStats() {
+  const s = await (await fetch("/api/stats")).json();
+  $("#stat-rows").innerHTML = Object.entries(s).map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v.p50.toFixed(3)}</td><td>${v.p95.toFixed(3)}</td><td>${v.count}</td></tr>`
+  ).join("") || `<tr><td colspan="4" style="color:var(--dim)">측정된 지연이 없습니다.</td></tr>`;
+}
+
+loadMemories();
+</script>
+</body>
+</html>

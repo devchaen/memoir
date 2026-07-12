@@ -24,7 +24,7 @@ jobs:
         run: |
           pip install --no-deps -e .
           pip install qdrant-client pydantic-settings networkx python-dotenv rich \
-                      pytest pytest-asyncio
+                      fastapi httpx pytest pytest-asyncio
 
       - name: Run tests
         run: pytest -q

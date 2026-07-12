@@ -27,11 +27,10 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from memoir.answering import generate_reply
 from memoir.graph.models import GraphEvent
 from memoir.memory import MemoryClient
-from memoir.models import MemoryEvent, Op, now_iso
-from memoir.prompts import ANSWER_SYSTEM
-from memoir.timeutil import format_ts_ko
+from memoir.models import MemoryEvent, Op
 from memoir.writer import BackgroundWriter, WriteJob
 
 console = Console()
@@ -112,25 +111,6 @@ def render_stats(client: MemoryClient) -> None:
     )
 
 
-async def answer(client: MemoryClient, user_msg: str, user_id: str) -> str:
-    scored = await client.search(user_msg, user_id)
-    memories = (
-        "\n".join(f"- [{sm.memory.source_ts[:10]}] {sm.memory.text}" for sm in scored)
-        or "(아직 저장된 메모리 없음)"
-    )
-    edges = await client.search_graph(user_msg, user_id)
-    relations = (
-        "\n".join(f"- [{e.created_at[:10]}] {e.text()}" for e in edges) or "(없음)"
-    )
-    with client.metrics.measure("total"):
-        return await client.llm.text(
-            ANSWER_SYSTEM.format(
-                now=format_ts_ko(now_iso()), memories=memories, relations=relations
-            ),
-            user_msg,
-        )
-
-
 async def chat_loop(user_id: str, conv_id: str) -> None:
     console.print(
         Panel(
@@ -191,7 +171,7 @@ async def chat_loop(user_id: str, conv_id: str) -> None:
 
         # ---- 1. 읽기: 메모리+그래프 기반 응답
         with console.status("[dim]기억을 더듬는 중...[/]"):
-            reply = await answer(client, user_msg, user_id)
+            reply = await generate_reply(client, user_msg, user_id)
         console.print(f"[bold magenta]memoir[/] › {reply}\n")
 
         # ---- 2. 쓰기: 추출·갱신

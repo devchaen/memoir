@@ -27,11 +27,10 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
+from memoir.answering import generate_reply
 from memoir.config import Settings
 from memoir.memory import MemoryClient
 from memoir.models import now_iso
-from memoir.prompts import ANSWER_SYSTEM
-from memoir.timeutil import format_ts_ko
 
 from eval.judge import judge_case
 
@@ -52,27 +51,6 @@ async def ingest(client: MemoryClient, sessions: list[dict], user_id: str, conv_
             await client.add(user_msg, assistant_msg, user_id, conv_id, ts=session["date"])
 
 
-async def generate_answer(
-    client: MemoryClient, question: str, user_id: str, as_of: str
-) -> str:
-    scored = await client.search(question, user_id)
-    memories = (
-        "\n".join(f"- [{sm.memory.source_ts[:10]}] {sm.memory.text}" for sm in scored)
-        or "(없음)"
-    )
-    edges = await client.search_graph(question, user_id)
-    relations = (
-        "\n".join(f"- [{e.created_at[:10]}] {e.text()}" for e in edges) or "(없음)"
-    )
-    with client.metrics.measure("total"):
-        return await client.llm.text(
-            ANSWER_SYSTEM.format(
-                now=format_ts_ko(as_of), memories=memories, relations=relations
-            ),
-            question,
-        )
-
-
 async def run(scenario_paths: list[Path], runs: int, graph: bool) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         cfg = Settings(data_dir=Path(tmp), graph_enabled=graph, summary_refresh_every=3)
@@ -90,7 +68,7 @@ async def run(scenario_paths: list[Path], runs: int, graph: bool) -> None:
 
             print(f"    답변 생성 ({len(scenario['questions'])}문항)...")
             for q in scenario["questions"]:
-                generated = await generate_answer(client, q["question"], user_id, as_of)
+                generated = await generate_reply(client, q["question"], user_id, now=as_of)
                 cases.append(
                     {"scenario": path.stem, "type": q["type"],
                      "question": q["question"], "gold": q["gold"], "generated": generated}

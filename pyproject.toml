@@ -17,11 +17,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "fastapi>=0.110", "httpx>=0.27"]
 graph = ["neo4j>=5.20"]  # Phase 4 (Mem0^g)
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
 
 [project.scripts]
 memoir = "memoir.cli:main"
+memoir-web = "memoir.web.app:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -29,6 +31,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["memoir*"]
+
+[tool.setuptools.package-data]
+memoir = ["web/*.html"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
