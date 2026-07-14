@@ -135,11 +135,6 @@ python -m eval.judge cases.jsonl         # 임의 QA 채점
 - [x] LOCOMO 서브셋 평가 연동 (`python -m eval.locomo`) — 논문 수치와 직접 비교
 - [x] 웹 UI (`memoir-web`) — 채팅·기억 카드·그래프 시각화·지연 통계
 
-## 강의 자료
-
-이 프로젝트를 교재로 쓰는 주니어 개발자용 5회차 강의 노트가 [`docs/lectures/`](docs/lectures/README.md)에 있습니다.
-논문 이해 → 임베딩·추출 → 갱신 파이프라인 → 그래프·프로덕션 → 평가까지, 구축 전 과정을 다룹니다.
-
 ## 참고
 
 - 논문: Chhikara et al., *Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory* (2025)

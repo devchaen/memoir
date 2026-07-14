@@ -1,6 +1,9 @@
 # env / secrets
 .env
 
+# 로컬 전용 문서 (강의 교안·가이드 — 원격 비공개)
+docs/
+
 # data (qdrant storage, sqlite, model cache)
 data/
 *.db
